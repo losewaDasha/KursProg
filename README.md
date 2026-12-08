@@ -54,9 +54,6 @@ $$
 ## 2. Алгоритм и блок-схема
 
 ### Алгоритм
-## 2. Алгоритм и блок-схема
-
-### Алгоритм
 1) Начало.
 2) Ввод данных: X
 3) Задать условие: X < -1
@@ -74,20 +71,19 @@ $$
 11) Конец
 
 ### Блок-схема
+
 ```mermaid
 graph TD
     Start([Начало]) --> Input[/Ввод X/]
-    Input --> CheckX{"X >= -1 ?"}
+    Input --> CheckODZ{X >= -1?}
     
-    CheckX -- "Нет (Ошибка)" --> Error[Вывод ошибки]
-    Error --> End([Конец])
+    CheckODZ -- Нет --> ErrorODZ[Вывод ошибки ОДЗ] --> End([Конец])
+    CheckODZ -- Да --> CalcQ[Расчет Q = compute_q<br>X]
     
-    CheckX -- "Да" --> CalcQ[Расчет Q = f X]
-    CalcQ --> CheckState{"|Q - 50.00| <= 10.0 ?"}
+    CalcQ --> CheckState{42.0 <= Q <= 58.0?}
     
-    CheckState -- "Да (<= 10)" --> StateNorm[STATE = 0<br/>Норма]
-    CheckState -- "Нет (> 10)" --> StateDev[STATE = 1<br/>Отклонение]
+    CheckState -- Да --> StateNorm[Вывод: Состояние НОРМА]
+    CheckState -- Нет --> StateDev[Вывод: Состояние ОТКЛОНЕНИЕ]
     
-    StateNorm --> OutputState[Вывод состояния]
-    StateDev --> OutputState
-    OutputState --> End
+    StateNorm --> End
+    StateDev --> End```
