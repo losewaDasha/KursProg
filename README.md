@@ -72,18 +72,21 @@ $$
 
 ### Блок-схема
 
+
 ```mermaid
 graph TD
     Start([Начало]) --> Input[/Ввод X/]
     Input --> CheckODZ{X >= -1?}
     
-    CheckODZ -- Нет --> ErrorODZ[Вывод ошибки ОДЗ] --> End([Конец])
-    CheckODZ -- Да --> CalcQ[Расчет Q = compute_q<br>X]
+    CheckODZ -- Нет --> ErrorODZ[Вывод ошибки ОДЗ]
+    ErrorODZ --> End([Конец])
     
+    CheckODZ -- Да --> CalcQ[Расчет Q = compute_qX]
     CalcQ --> CheckState{42.0 <= Q <= 58.0?}
     
     CheckState -- Да --> StateNorm[Вывод: Состояние НОРМА]
     CheckState -- Нет --> StateDev[Вывод: Состояние ОТКЛОНЕНИЕ]
     
     StateNorm --> End
-    StateDev --> End```
+    StateDev --> End
+```
