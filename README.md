@@ -90,4 +90,11 @@ graph TD
     StateNorm --> End
     StateDev --> End
 ```
+## Сборка и запуск
+
+Для сборки проекта из командной строки выполните:
+
+```bash
 gcc main.c monitor.c -lm -o monitor
+./monitor
+```
