@@ -90,3 +90,4 @@ graph TD
     StateNorm --> End
     StateDev --> End
 ```
+gcc main.c monitor.c -lm -o monitor
