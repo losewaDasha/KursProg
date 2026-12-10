@@ -31,30 +31,30 @@ ProcessState check_state(double q, const Settings* s) {
 
 int read_next(FILE* in, double* x) {
     int res = fscanf(in, "%lf", x);
-    if (res == 1) return 1;  // Успешно прочитали
-    if (res == EOF) return 0; // Конец файла
-    return -1;               // Ошибка формата
+    if (res == 1) return 1;  // РЈСЃРїРµС€РЅРѕ РїСЂРѕС‡РёС‚Р°Р»Рё
+    if (res == EOF) return 0; // РљРѕРЅРµС† С„Р°Р№Р»Р°
+    return -1;               // РћС€РёР±РєР° С„РѕСЂРјР°С‚Р°
 }
 
 void report_record(int n, double x, double q, ProcessState st, int is_valid, const Settings* s) {
     if (!is_valid) {
-        // Ошибки ОДЗ выводим в stderr
-        fprintf(stderr, "[%d] X=%.2f ОШИБКА: X < %.1f\n", n, x, s->x_min_valid);
+        // РћС€РёР±РєРё РћР”Р— РІС‹РІРѕРґРёРј РІ stderr
+        fprintf(stderr, "[%d] X=%.2f РћРЁРР‘РљРђ: X < %.1f\n", n, x, s->x_min_valid);
         return;
     }
 
-    // Таблицу результатов выводим в stdout
+    // РўР°Р±Р»РёС†Сѓ СЂРµР·СѓР»СЊС‚Р°С‚РѕРІ РІС‹РІРѕРґРёРј РІ stdout
     fprintf(stdout, "[%d] X=%.2f Q=%.2f ", n, x, q);
 
     if (st == STATE_NORM) {
-        fprintf(stdout, "НОРМА\n");
+        fprintf(stdout, "РќРћР РњРђ\n");
     }
     else {
         if (q < s->q_norm_min) {
-            fprintf(stdout, "ОТКЛОНЕНИЕ (Q < %.1f)\n", s->q_norm_min);
+            fprintf(stdout, "РћРўРљР›РћРќР•РќРР• (Q < %.1f)\n", s->q_norm_min);
         }
         else {
-            fprintf(stdout, "ОТКЛОНЕНИЕ (Q > %.1f)\n", s->q_norm_max);
+            fprintf(stdout, "РћРўРљР›РћРќР•РќРР• (Q > %.1f)\n", s->q_norm_max);
         }
     }
 }
