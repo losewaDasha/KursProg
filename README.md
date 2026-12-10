@@ -87,23 +87,8 @@ $$
 ### Блок-схема
 
 
-```mermaid
-graph TD
-    Start([Начало]) --> Input[/Ввод X/]
-    Input --> CheckODZ{X >= -1?}
-    
-    CheckODZ -- Нет --> ErrorODZ[Вывод ошибки ОДЗ]
-    ErrorODZ --> End([Конец])
-    
-    CheckODZ -- Да --> CalcQ[Расчет Q = compute_qX]
-    CalcQ --> CheckState{42.0 <= Q <= 58.0?}
-    
-    CheckState -- Да --> StateNorm[Вывод: Состояние НОРМА]
-    CheckState -- Нет --> StateDev[Вывод: Состояние ОТКЛОНЕНИЕ]
-    
-    StateNorm --> End
-    StateDev --> End
-```
+<img width="2032" height="4540" alt="image" src="https://github.com/user-attachments/assets/605f7e60-16af-4b07-9362-eb4ec653ca2c" />
+
 
 
 ## 3. Сборка и запуск
