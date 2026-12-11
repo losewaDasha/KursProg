@@ -97,7 +97,9 @@ $$
 
 <img width="2032" height="4540" alt="image" src="https://github.com/user-attachments/assets/605f7e60-16af-4b07-9362-eb4ec653ca2c" />
 
-data:page/id,t1mcP8FI-ZzJvZ-N6207
+<img width="607" height="1615" alt="image" src="https://github.com/user-attachments/assets/5e7aace4-bc9d-41cb-9d08-ebd1a673bdda" />
+
+<img width="965" height="93" alt="image" src="https://github.com/user-attachments/assets/4429d086-4eab-4622-ba25-a2ad35f9bf11" />
 
 ## 3. Сборка и запуск
 
