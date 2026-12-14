@@ -1,215 +1,143 @@
 #define _CRT_SECURE_NO_WARNINGS
-#include <stdio.h>
-#include <locale.h>
-#include <string.h>
 #include "monitor.h"
+#include <math.h>
+#include <string.h>
+#include <stdlib.h>
 
-static void clear_input_buffer(void) {
-    int c;
-    while ((c = getchar()) != '\n' && c != EOF) {}
-}
+#define COEF_SQRT     6.0
+#define OFFSET_SQRT   5.0
+#define COEF_LINEAR   2.0
+#define SHIFT_LINEAR  4.0
+#define OFFSET_LINEAR 50.0
+#define COEF_SQR      0.25
+#define SHIFT_SQR     8.0
+#define OFFSET_SQR    55.0
 
-static void print_menu(const char* filename, const Settings* s) {
-    printf("\n--- МЕНЮ ---\n");
-    printf("1) Указать файл данных (сейчас: %s)\n",
-        filename[0] ? filename : "не выбран");
-    printf("2) Задать границы нормы Q (сейчас: %.1f - %.1f)\n",
-        s->q_norm_min, s->q_norm_max);
-    printf("3) Задать порог ОДЗ X_MIN_VALID (сейчас: %.1f)\n",
-        s->x_min_valid);
-    printf("4) Режим вывода: %s\n",
-        s->mode == OUTPUT_FULL ? "подробный" : "краткий");
-    printf("5) Запустить обработку\n");
-    printf("0) Выход\n");
-    printf("Выбор: ");
-}
-
-static void handle_set_filename(char* filename) {
-    printf("Введите имя файла (или '-' для ввода с клавиатуры): ");
-    if (scanf("%255s", filename) != 1) {
-        fprintf(stderr, "Ошибка ввода имени файла.\n");
+double compute_q(double x) {
+    if (x < 0.0) {
+        return COEF_SQRT * sqrt(x + 1.0) + OFFSET_SQRT;
     }
-    clear_input_buffer();
-}
-
-static void handle_set_bounds(Settings* s) {
-    double lo, hi;
-    printf("Введите новые границы Q (min max): ");
-    if (scanf("%lf %lf", &lo, &hi) != 2 || lo >= hi) {
-        fprintf(stderr, "Ошибка: введите два числа, min < max.\n");
+    else if (x >= 0.0 && x <= 8.0) {
+        return COEF_LINEAR * (x - SHIFT_LINEAR) + OFFSET_LINEAR;
     }
     else {
-        s->q_norm_min = lo;
-        s->q_norm_max = hi;
+        return COEF_SQR * (x - SHIFT_SQR) * (x - SHIFT_SQR) + OFFSET_SQR;
     }
-    clear_input_buffer();
 }
 
-static void handle_set_odz(Settings* s) {
-    double val;
-    printf("Введите новый порог ОДЗ (X_MIN_VALID, по умолчанию -1.0): ");
-    if (scanf("%lf", &val) != 1) {
-        fprintf(stderr, "Ошибка ввода порога.\n");
+ProcessState check_state(double q, Settings s) {
+    if (q >= s.q_norm_min && q <= s.q_norm_max) {
+        return STATE_NORM;
     }
-    else {
-        s->x_min_valid = val;
-    }
-    clear_input_buffer();
+    return STATE_DEVIATION;
 }
 
-static void handle_toggle_mode(Settings* s) {
-    s->mode = (s->mode == OUTPUT_FULL) ? OUTPUT_SHORT : OUTPUT_FULL;
-    printf("Режим вывода переключён на: %s\n",
-        s->mode == OUTPUT_FULL ? "подробный" : "краткий");
-}
-
-static FILE* open_input(const char* filename, int* is_stdin) {
-    *is_stdin = (strcmp(filename, "-") == 0);
-    if (*is_stdin) return stdin;
-
-    FILE* f = fopen(filename, "r");
-    if (!f) {
-        fprintf(stderr, "Ошибка: Не удалось открыть файл '%s'.\n", filename);
-        fprintf(stderr, "Подсказка: положите файл в папку с .exe (обычно x64\\Debug).\n");
-    }
-    return f;
-}
-
-static SystemState process_stream(FILE* in, FILE* out, Settings s,
-    int is_stdin, Statistics* st) {
-    st->count = 0;
-    st->error_count = 0;
-    st->deviation_count = 0;
-    st->sum_q = 0.0;
-    st->min_q = 1e9;
-    st->max_q = -1e9;
-
-    int record_no = 0;
-    int has_alarm = 0;
-    double x;
-    int read_status;
-
-    while ((read_status = read_next(in, &x, is_stdin)) == 1) {
-        record_no++;
-
-        if (x < s.x_min_valid) {
-            st->error_count++;
-            report_record(stdout, record_no, x, 0.0, STATE_DEVIATION, 0, s);
-            report_record(out, record_no, x, 0.0, STATE_DEVIATION, 0, s);
-            continue;
-        }
-
-        double q = compute_q(x);
-        ProcessState state = check_state(q, s);
-
-        report_record(stdout, record_no, x, q, state, 1, s);
-        report_record(out, record_no, x, q, state, 1, s);
-
-        update_stats(st, q);
-
-        if (state == STATE_DEVIATION) {
-            has_alarm = 1;
-            st->deviation_count++;
-        }
-    }
-
-    if (read_status == -1) {
-        fprintf(stderr, "\nВнимание: Обнаружены некорректные данные (не числа).\n");
-    }
-
-    if (st->count == 0) {
-        fprintf(stderr, "\nЗаписей не найдено (файл пуст или не содержит корректных данных).\n");
-        return SYS_WARNING;
-    }
-
-    return has_alarm ? SYS_ALARM : SYS_NORM;
-}
-
-static void handle_run(const char* filename, const Settings* s) {
-    if (strlen(filename) == 0) {
-        fprintf(stderr, "Ошибка: файл не выбран!\n");
-        return;
-    }
-
-    int is_stdin = 0;
-    FILE* file = open_input(filename, &is_stdin);
-    if (!file) return;
-
-    FILE* out_file = fopen("report.txt", "w");
-    if (!out_file) {
-        fprintf(stderr, "Ошибка: Не удалось создать report.txt!\n");
-        if (!is_stdin) fclose(file);
-        return;
-    }
-
-    printf("\nСостояние программы: %s\n", system_state_name(SYS_WORK));
+int read_next(FILE* in, double* x, int is_stdin) {
     if (is_stdin) {
-        printf("Вводите числа X (каждое с новой строки).\n");
-        printf("Для завершения ввода введите: end\n");
+        char line[256];
+        while (fgets(line, sizeof(line), in) != NULL) {
+            char* p = line;
+            while (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n') p++;
+
+            if (*p == '\0') continue;
+
+            if (strncmp(p, "end", 3) == 0 ||
+                strncmp(p, "exit", 4) == 0 ||
+                strncmp(p, "q", 1) == 0) {
+                return 0;
+            }
+
+            if (sscanf(p, "%lf", x) == 1) {
+                return 1;
+            }
+            return -1;
+        }
+        return 0;
     }
-    printf("\n--- НАЧАЛО ОБРАБОТКИ ---\n");
 
-    Statistics stats;
-    SystemState final_state = process_stream(file, out_file, *s, is_stdin, &stats);
-
-    print_statistics(stdout, stats);
-    print_statistics(out_file, stats);
-
-    printf("\n--- СОСТОЯНИЕ ПРОГРАММЫ ---\n");
-    printf("Текущее состояние: %s\n", system_state_name(final_state));
-    if (final_state == SYS_ALARM) {
-        printf("Причина: обнаружены отклонения Q за допустимые границы.\n");
-    }
-    else if (final_state == SYS_NORM) {
-        printf("Причина: все значения Q в пределах нормы.\n");
+    char token[64];
+    int res = fscanf(in, "%63s", token);
+    if (res != 1) {
+        return (res == EOF) ? 0 : -1;
     }
 
-    fprintf(out_file, "\n--- СОСТОЯНИЕ ПРОГРАММЫ ---\n");
-    fprintf(out_file, "Текущее состояние: %s\n", system_state_name(final_state));
+    for (char* c = token; *c; ++c) {
+        if (*c == ',') *c = '.';
+    }
 
-    fclose(out_file);
-    if (!is_stdin) fclose(file);
+    char* endptr = NULL;
+    double val = strtod(token, &endptr);
+    if (endptr == token || *endptr != '\0') {
+        return -1;
+    }
 
-    printf("\n(Результаты сохранены в report.txt)\n");
+    *x = val;
+    return 1;
 }
 
-int main(int argc, char* argv[]) {
-    setlocale(LC_ALL, "Russian");
+void update_stats(Statistics* st, double q) {
+    st->count++;
+    st->sum_q += q;
+    if (q < st->min_q) st->min_q = q;
+    if (q > st->max_q) st->max_q = q;
+}
 
-    Settings settings = { -1.0, 42.0, 58.0, OUTPUT_FULL };
-    char filename[256] = "";
+void report_record(FILE* out, int n, double x, double q,
+    ProcessState state, int is_valid, Settings s) {
+    if (!out) return;
 
-    if (argc > 1) {
-        strncpy(filename, argv[1], sizeof(filename) - 1);
-        filename[sizeof(filename) - 1] = '\0';
-        printf("Файл из аргументов командной строки: %s\n", filename);
+    if (!is_valid) {
+        fprintf(out, "[%d] X=%.2f ОШИБКА: X < %.1f\n", n, x, s.x_min_valid);
+        return;
     }
 
-    printf("Состояние программы: %s\n", system_state_name(SYS_INIT));
+    if (state == STATE_NORM) {
+        fprintf(out, "[%d] X=%.2f Q=%.2f НОРМА\n", n, x, q);
+        return;
+    }
 
-    int choice;
-    for (;;) {
-        print_menu(filename, &settings);
-
-        if (scanf("%d", &choice) != 1) {
-            fprintf(stderr, "Ошибка ввода! Введите номер пункта.\n");
-            clear_input_buffer();
-            continue;
+    if (s.mode == OUTPUT_FULL) {
+        if (q < s.q_norm_min) {
+            fprintf(out, "[%d] X=%.2f Q=%.2f ОТКЛОНЕНИЕ (Q < %.1f)\n",
+                n, x, q, s.q_norm_min);
         }
-        clear_input_buffer();
-
-        switch (choice) {
-        case 0:
-            printf("\nСостояние программы: %s\n", system_state_name(SYS_END));
-            return 0;
-        case 1: handle_set_filename(filename); break;
-        case 2: handle_set_bounds(&settings); break;
-        case 3: handle_set_odz(&settings); break;
-        case 4: handle_toggle_mode(&settings); break;
-        case 5: handle_run(filename, &settings); break;
-        default:
-            fprintf(stderr, "Неверный пункт меню.\n");
-            break;
+        else {
+            fprintf(out, "[%d] X=%.2f Q=%.2f ОТКЛОНЕНИЕ (Q > %.1f)\n",
+                n, x, q, s.q_norm_max);
         }
+    }
+    else {
+        fprintf(out, "[%d] X=%.2f Q=%.2f ОТКЛОНЕНИЕ\n", n, x, q);
+    }
+}
+
+void print_statistics(FILE* out, Statistics st) {
+    if (!out || st.count == 0) {
+        if (out) fprintf(out, "\nНет корректных данных для расчёта статистики.\n");
+        return;
+    }
+
+    double average = st.sum_q / st.count;
+    double range = st.max_q - st.min_q;
+
+    fprintf(out, "\n--- СТАТИСТИКА ---\n");
+    fprintf(out, "Обработано корректных записей: %d\n", st.count);
+    fprintf(out, "Ошибок ОДЗ: %d\n", st.error_count);
+    fprintf(out, "Отклонений: %d\n", st.deviation_count);
+    fprintf(out, "Среднее Q: %.2f\n", average);
+    fprintf(out, "Минимальное Q: %.2f\n", st.min_q);
+    fprintf(out, "Максимальное Q: %.2f\n", st.max_q);
+    fprintf(out, "Размах: %.2f\n", range);
+}
+
+const char* system_state_name(SystemState st) {
+    switch (st) {
+    case SYS_INIT:    return "ИНИЦИАЛИЗАЦИЯ";
+    case SYS_WORK:    return "РАБОТА";
+    case SYS_NORM:    return "НОРМА";
+    case SYS_WARNING: return "ПРЕДУПРЕЖДЕНИЕ";
+    case SYS_ALARM:   return "ТРЕВОГА";
+    case SYS_END:     return "КОНЕЦ";
+    default:          return "НЕИЗВЕСТНО";
     }
 }
