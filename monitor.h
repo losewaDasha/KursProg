@@ -8,36 +8,43 @@ typedef enum {
     STATE_DEVIATION = 1
 } ProcessState;
 
+typedef enum {
+    SYS_INIT = 0,
+    SYS_WORK,
+    SYS_NORM,
+    SYS_WARNING,
+    SYS_ALARM,
+    SYS_END
+} SystemState;
+
+typedef enum {
+    OUTPUT_SHORT = 0,
+    OUTPUT_FULL = 1
+} OutputMode;
+
 typedef struct {
     double x_min_valid;
     double q_norm_min;
     double q_norm_max;
+    OutputMode mode;
 } Settings;
 
-// Структура для статистики
 typedef struct {
     int count;
+    int error_count;
+    int deviation_count;
     double sum_q;
     double min_q;
     double max_q;
 } Statistics;
 
-//@brief Вычисляет показатель качества Q(X)
 double compute_q(double x);
-
-//@brief Проверяет состояние процесса по значению Q
-ProcessState check_state(double q, const Settings* s);
-
-//@brief Читает следующее число из файла.
-int read_next(FILE* in, double* x);
-
-//@brief Выводит отчет по одной записи на экран и в файл
-void report_record(FILE* out_file, int n, double x, double q, ProcessState st, int is_valid, const Settings* s);
-
-//@brief Обновляет статистику на основе нового значения Q.
-void update_stats(Statistics* stats, double q);
-
-//@brief Выводит итоговую статистику (Этап 4)
-void print_statistics(FILE* out_file, const Statistics* stats);
+ProcessState check_state(double q, Settings s);
+int read_next(FILE* in, double* x, int is_stdin);
+void update_stats(Statistics* st, double q);
+void report_record(FILE* out, int n, double x, double q,
+    ProcessState state, int is_valid, Settings s);
+void print_statistics(FILE* out, Statistics st);
+const char* system_state_name(SystemState st);
 
 #endif
