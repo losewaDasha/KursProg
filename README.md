@@ -114,6 +114,7 @@ $$
 
 **Рисунок 2 — Схема модулей проекта:**
 
+<img width="2000" height="454" alt="image" src="https://github.com/user-attachments/assets/cdc72f73-9854-42f7-9e11-b1c1864de30d" />
 
 **Рисунок 3 — Схема состояний программы:**
 
