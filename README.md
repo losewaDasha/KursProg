@@ -142,6 +142,7 @@ gcc -std=c99 -Wall -Wextra -Wpedantic main.c app.c monitor.c -lm -o monitor.exe
 
 Ниже вывод реального запуска на `data.txt` после выбора пункта 5.
 
+<img width="1999" height="2046" alt="image" src="https://github.com/user-attachments/assets/68825871-9962-4eba-bd09-d6738e551cc4" />
 
 
 ## 7. Состояния программы
