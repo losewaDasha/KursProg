@@ -118,7 +118,8 @@ $$
 
 **Рисунок 3 — Схема состояний программы:**
 
-<img width="965" height="93" alt="Схема состояний" src="https://github.com/user-attachments/assets/4429d086-4eab-4622-ba25-a2ad35f9bf11" />
+<img width="2000" height="231" alt="image" src="https://github.com/user-attachments/assets/0532a318-57c6-40ea-9ba9-41da6c9b0e20" />
+
 
 ## 6. Сборка и запуск
 
