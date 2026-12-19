@@ -1,173 +1,123 @@
 #define _CRT_SECURE_NO_WARNINGS
-#include "monitor.h"
-#include <math.h>
+#include "monitor(2).h"
 #include <float.h>
-#include <stdarg.h>
+#include <math.h>
+#include <string.h>
 
-#define COEF_SQRT     6.0
-#define OFFSET_SQRT   5.0
-#define COEF_LINEAR   2.0
-#define SHIFT_LINEAR  4.0
-#define OFFSET_LINEAR 50.0
-#define COEF_SQR      0.25
-#define SHIFT_SQR     8.0
-#define OFFSET_SQR    55.0
+int finish_line(void) {
+    int c, clean = 1;
+    while ((c = getchar()) != '\n' && c != EOF)
+        if (c != ' ' && c != '\t' && c != '\r') clean = 0;
+    return clean;
+}
 
-/**
- * @brief Вычисляет Q по принятой кусочной формуле.
- * @param x значение X не ниже -1
- * @return Вычисленное Q.
- */
 double compute_q(double x) {
-    if (x < 0.0) {
-        return COEF_SQRT * sqrt(x + 1.0) + OFFSET_SQRT;
-    }
-    else if (x >= 0.0 && x <= 8.0) {
-        return COEF_LINEAR * (x - SHIFT_LINEAR) + OFFSET_LINEAR;
-    }
-    else {
-        return COEF_SQR * (x - SHIFT_SQR) * (x - SHIFT_SQR) + OFFSET_SQR;
-    }
+    if (x < 0.0) return 6.0 * sqrt(x + 1.0) + 5.0;
+    if (x <= 8.0) return 2.0 * (x - 4.0) + 50.0;
+    return 0.25 * (x - 8.0) * (x - 8.0) + 55.0;
 }
 
-/**
- * @brief Проверяет попадание Q в настроенный диапазон.
- * @param q значение показателя
- * @param s настройки границ
- * @return Норма или отклонение.
- */
-ProcessState check_state(double q, Settings s) {
-    if (q >= s.q_norm_min && q <= s.q_norm_max) {
-        return STATE_NORM;
+ReadResult read_next(FILE *in, double *x) {
+    char space[2];
+    int read = fscanf(in, "%lf%1[ \t\r\n\v\f]", x, space);
+    if (ferror(in)) return READ_ERROR;
+    if (read == EOF) return READ_END;
+    if ((read == 2 || (read == 1 && feof(in))) && fabs(*x) <= DBL_MAX) return READ_OK;
+    return READ_BAD;
+}
+
+int print_record(FILE *out, int number, double x, double q, Settings s) {
+    if (x < s.x_min) {
+        fprintf(out, "[%d] X=%.2f ОШИБКА: X < %.2f\n", number, x, s.x_min);
+        return 0;
     }
-    return STATE_DEVIATION;
+
+    int deviation = q < s.q_min || q > s.q_max;
+    fprintf(out, "[%d] X=%.2f Q=%.2f %s", number, x, q, deviation ? "ОТКЛОНЕНИЕ" : "НОРМА");
+    if (deviation && s.detailed) {
+        if (q < s.q_min) fprintf(out, " (Q < %.2f)", s.q_min);
+        else fprintf(out, " (Q > %.2f)", s.q_max);
+    }
+    fputc('\n', out);
+    return deviation;
 }
 
-/**
- * @brief Считывает одно конечное число из любого входного потока.
- * @param in входной поток
- * @param x выходное значение
- * @return 1 при успехе, 0 в конце потока, -1 при неверных данных, -2 при ошибке чтения.
- */
-int read_next(FILE* in, double* x) {
-    int result = fscanf(in, "%lf", x);
-    if (result == EOF) return ferror(in) ? -2 : 0;
-    if (result != 1 || !(*x >= -DBL_MAX && *x <= DBL_MAX)) return -1;
-
-    /* Проверка разделителя не допускает обработку числового префикса, например 7abc. */
-    char separator[2];
-    int boundary = fscanf(in, "%1[ \t\r\n\v\f]", separator);
-    if (boundary == EOF && ferror(in)) return -2;
-    return boundary == 0 ? -1 : 1;
-}
-
-/**
- * @brief Добавляет корректное Q к накопленной статистике.
- * @param st изменяемая статистика
- * @param q новое значение
- */
-void update_stats(Statistics* st, double q) {
+void add_result(Statistics *st, double q, int deviation) {
+    if (st->count == 0 || q < st->min) st->min = q;
+    if (st->count == 0 || q > st->max) st->max = q;
     st->count++;
-    st->sum_q += q;
-    if (st->count == 1 || q < st->min_q) st->min_q = q;
-    if (st->count == 1 || q > st->max_q) st->max_q = q;
+    st->sum += q;
+    st->deviations += deviation;
 }
 
-/**
- * @brief Печатает одну форматированную запись в каждый указанный поток.
- * @param out1 первый поток или NULL
- * @param out2 второй поток или NULL
- * @param format строка формата
- */
-void emit(FILE* out1, FILE* out2, const char* format, ...) {
-    va_list args;
-    va_start(args, format);
-    if (out1) {
-        va_list first;
-        va_copy(first, args);
-        vfprintf(out1, format, first);
-        va_end(first);
+void print_summary(FILE *out, Statistics st, ReadResult result) {
+    if (result == READ_BAD) fputs("Обработка остановлена: ожидалось число с десятичной точкой.\n", out);
+    if (result == READ_TOO_LARGE) fputs("Обработка остановлена: число слишком велико.\n", out);
+    if (result == READ_ERROR) fputs("Обработка остановлена: ошибка чтения.\n", out);
+    fprintf(out, "\nКорректных записей: %d; ошибок ОДЗ: %d; отклонений: %d\n",
+            st.count, st.errors, st.deviations);
+    if (st.count != 0) {
+        fprintf(out, "Минимум Q: %.2f; максимум Q: %.2f\nСреднее Q: %.2f; размах: %.2f\n",
+                st.min, st.max, st.sum / st.count, st.max - st.min);
+    } else fputs("Записей для расчёта статистики не найдено.\n", out);
+    const char *state = "НОРМА";
+    if (st.count == 0 || result != READ_END) state = "ПРЕДУПРЕЖДЕНИЕ";
+    if (st.deviations > 0) state = "ТРЕВОГА";
+    fprintf(out, "Текущее состояние: %s\n", state);
+}
+
+void run_monitor(const char *path, Settings s) {
+    if (!path[0]) {
+        puts("Сначала укажите источник данных.");
+        return;
     }
-    if (out2 && out2 != out1) vfprintf(out2, format, args);
-    va_end(args);
-}
-
-/**
- * @brief Выводит результат обработки одной записи.
- * @param out1 первый поток
- * @param out2 второй поток
- * @param n номер записи
- * @param x исходное значение
- * @param q результат для корректной записи
- * @param state норма или отклонение
- * @param kind тип записи
- * @param s настройки
- */
-void report_record(FILE* out1, FILE* out2, int n, double x, double q,
-    ProcessState state, RecordKind kind, Settings s) {
-    if (kind == RECORD_ODZ_ERROR) {
-        emit(out1, out2, "[%d] X=%.2f ОШИБКА: X < %.1f\n", n, x, s.x_min_valid);
+    /* Не выбираем выходной файл (в том числе с префиксом пути) как входной. */
+    const char *name = path;
+    for (const char *p = path; *p; ++p)
+        if (*p == '/' || *p == '\\') name = p + 1;
+    if (strcmp(name, "report.txt") == 0) {
+        puts("Выберите входной файл, отличный от report.txt.");
         return;
     }
 
-    if (state == STATE_NORM) {
-        emit(out1, out2, "[%d] X=%.2f Q=%.2f НОРМА\n", n, x, q);
+    FILE *in = strcmp(path, "-") == 0 ? stdin : fopen(path, "r");
+    if (!in) {
+        fprintf(stderr, "Не удалось открыть: %s\n", path);
+        return;
+    }
+    FILE *out = fopen("report.txt", "w");
+    if (!out) {
+        puts("Не удалось создать report.txt.");
+        if (in != stdin) fclose(in);
         return;
     }
 
-    if (s.mode == OUTPUT_FULL) {
-        if (q < s.q_norm_min) {
-            emit(out1, out2, "[%d] X=%.2f Q=%.2f ОТКЛОНЕНИЕ (Q < %.1f)\n",
-                n, x, q, s.q_norm_min);
+    puts("Состояние программы: РАБОТА");
+    if (in == stdin) puts("Вводите X. Конец: Ctrl+Z и Enter (Windows), Ctrl+D (Linux/macOS).");
+
+    Statistics st = {0};
+    ReadResult result;
+    double x;
+    int number = 0;
+    while ((result = read_next(in, &x)) == READ_OK) {
+        double q = x < s.x_min ? 0.0 : compute_q(x);
+        if (!(fabs(q) <= DBL_MAX && fabs(st.sum + q) <= DBL_MAX)) {
+            result = READ_TOO_LARGE;
+            break;
         }
-        else {
-            emit(out1, out2, "[%d] X=%.2f Q=%.2f ОТКЛОНЕНИЕ (Q > %.1f)\n",
-                n, x, q, s.q_norm_max);
-        }
-    }
-    else {
-        emit(out1, out2, "[%d] X=%.2f Q=%.2f ОТКЛОНЕНИЕ\n", n, x, q);
-    }
-}
 
-/**
- * @brief Выводит счётчики и сводку по корректным значениям Q.
- * @param out1 первый поток
- * @param out2 второй поток
- * @param st накопленная статистика
- */
-void print_statistics(FILE* out1, FILE* out2, Statistics st) {
-    if (st.count == 0) {
-        emit(out1, out2, "\nНет корректных данных для расчёта статистики.\n");
-        return;
+        number++;
+        int deviation = print_record(stdout, number, x, q, s);
+        print_record(out, number, x, q, s);
+        if (x < s.x_min) st.errors++;
+        else add_result(&st, q, deviation);
     }
 
-    double average = st.sum_q / st.count;
-    double range = st.max_q - st.min_q;
-
-    emit(out1, out2, "\n--- СТАТИСТИКА ---\n");
-    emit(out1, out2, "Обработано корректных записей: %d\n", st.count);
-    emit(out1, out2, "Ошибок ОДЗ: %d\n", st.error_count);
-    emit(out1, out2, "Отклонений: %d\n", st.deviation_count);
-    emit(out1, out2, "Среднее Q: %.2f\n", average);
-    emit(out1, out2, "Минимальное Q: %.2f\n", st.min_q);
-    emit(out1, out2, "Максимальное Q: %.2f\n", st.max_q);
-    emit(out1, out2, "Размах: %.2f\n", range);
-}
-
-/**
- * @brief Возвращает русское название состояния программы.
- * @param st состояние программы
- * @return Указатель на неизменяемую строку.
- */
-const char* system_state_name(SystemState st) {
-    switch (st) {
-    case SYS_INIT:    return "ИНИЦИАЛИЗАЦИЯ";
-    case SYS_WORK:    return "РАБОТА";
-    case SYS_NORM:    return "НОРМА";
-    case SYS_WARNING: return "ПРЕДУПРЕЖДЕНИЕ";
-    case SYS_ALARM:   return "ТРЕВОГА";
-    case SYS_END:     return "КОНЕЦ";
-    default:          return "НЕИЗВЕСТНО";
-    }
+    if (in == stdin && result == READ_BAD) finish_line();
+    print_summary(stdout, st, result);
+    print_summary(out, st, result);
+    if (in != stdin) fclose(in);
+    int failed = ferror(out);
+    if (fclose(out) != 0 || failed) puts("Не удалось сохранить report.txt.");
+    else puts("Результаты сохранены в report.txt.");
 }
