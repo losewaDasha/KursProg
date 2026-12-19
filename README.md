@@ -109,6 +109,7 @@ $$
 
 **Рисунок 3. Меню:** выбор источника, изменение настроек, запуск и выход.
 
+<img width="2000" height="1983" alt="image" src="https://github.com/user-attachments/assets/f9a652bd-97ee-4a9e-94d2-c73b258f6df2" />
 
 
 ## 6. Сборка и запуск
