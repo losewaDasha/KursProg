@@ -140,7 +140,8 @@ gcc -std=c99 -Wall -Wextra -Wpedantic main.c monitor.c -lm -o monitor.exe
 
 При обработке `data.txt` измерение X = −2,0 не проходит проверку ОДЗ и в статистику Q не входит. При X = −0,5 получается Q ≈ 9,24, что ниже границы нормы 42. Остальные три измерения в норме.
 
-![Пример запуска на data.txt](KursProg-run.png)
+<img width="662" height="640" alt="image" src="https://github.com/user-attachments/assets/683bdf2b-7b9b-41d6-a0dc-bb7ea7525107" />
+
 
 ## 7. Состояния программы
 
