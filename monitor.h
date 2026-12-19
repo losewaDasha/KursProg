@@ -1,113 +1,38 @@
 #ifndef MONITOR_H
 #define MONITOR_H
 
+/* Разрешаем стандартные функции C в Visual Studio. */
+#if defined(_MSC_VER) && !defined(_CRT_SECURE_NO_WARNINGS)
+#define _CRT_SECURE_NO_WARNINGS
+#endif
+
 #include <stdio.h>
 
-typedef enum {
-    STATE_NORM = 0,
-    STATE_DEVIATION = 1
-} ProcessState;
-
-typedef enum {
-    SYS_INIT = 0,
-    SYS_WORK,
-    SYS_NORM,
-    SYS_WARNING,
-    SYS_ALARM,
-    SYS_END
-} SystemState;
-
-typedef enum {
-    OUTPUT_SHORT = 0,
-    OUTPUT_FULL = 1
-} OutputMode;
-
 typedef struct {
-    double x_min_valid;
-    double q_norm_min;
-    double q_norm_max;
-    OutputMode mode;
+    double x_min, q_min, q_max;
+    int detailed;
 } Settings;
 
 typedef struct {
-    int count;
-    int error_count;
-    int deviation_count;
-    double sum_q;
-    double min_q;
-    double max_q;
+    int count, errors, deviations;
+    double sum, min, max;
 } Statistics;
 
-typedef enum {
-    RECORD_VALID = 0,
-    RECORD_ODZ_ERROR
-} RecordKind;
+typedef enum { READ_OK, READ_END, READ_BAD, READ_ERROR, READ_TOO_LARGE } ReadResult;
 
-/**
- * @brief Вычисляет Q по принятой кусочной формуле.
- * @param x значение X не ниже -1
- * @return Вычисленное Q.
- */
+/** Проверяет остаток строки меню и читает её до конца. */
+int finish_line(void);
+/** Вычисляет Q для X >= -1. */
 double compute_q(double x);
-
-/**
- * @brief Проверяет попадание Q в настроенный диапазон.
- * @param q значение показателя
- * @param s настройки границ
- * @return Норма или отклонение.
- */
-ProcessState check_state(double q, Settings s);
-
-/**
- * @brief Считывает одно конечное число из любого входного потока.
- * @param in входной поток
- * @param x выходное значение
- * @return 1 при успехе, 0 в конце потока, -1 при неверных данных, -2 при ошибке чтения.
- */
-int read_next(FILE* in, double* x);
-
-/**
- * @brief Добавляет корректное Q к накопленной статистике.
- * @param st изменяемая статистика
- * @param q новое значение
- */
-void update_stats(Statistics* st, double q);
-
-/**
- * @brief Печатает одну форматированную запись в каждый указанный поток.
- * @param out1 первый поток или NULL
- * @param out2 второй поток или NULL
- * @param format строка формата
- */
-void emit(FILE* out1, FILE* out2, const char* format, ...);
-
-/**
- * @brief Выводит результат обработки одной записи.
- * @param out1 первый поток
- * @param out2 второй поток
- * @param n номер записи
- * @param x исходное значение
- * @param q результат для корректной записи
- * @param state норма или отклонение
- * @param kind тип записи
- * @param s настройки
- */
-void report_record(FILE* out1, FILE* out2, int n, double x, double q,
-    ProcessState state, RecordKind kind, Settings s);
-
-/**
- * @brief Выводит счётчики и сводку по корректным значениям Q.
- * @param out1 первый поток
- * @param out2 второй поток
- * @param st накопленная статистика
- */
-void print_statistics(FILE* out1, FILE* out2, Statistics st);
-
-/**
- * @brief Возвращает русское название состояния программы.
- * @param st состояние программы
- * @return Указатель на неизменяемую строку.
- */
-const char* system_state_name(SystemState st);
+/** Читает очередное X из in и возвращает результат чтения. */
+ReadResult read_next(FILE *in, double *x);
+/** Печатает одну запись в out и возвращает 1 при отклонении Q. */
+int print_record(FILE *out, int number, double x, double q, Settings s);
+/** Добавляет Q и признак отклонения к статистике st. */
+void add_result(Statistics *st, double q, int deviation);
+/** Печатает сводку и итоговое состояние в out. */
+void print_summary(FILE *out, Statistics st, ReadResult result);
+/** Запускает обработку источника path с настройками s. */
+void run_monitor(const char *path, Settings s);
 
 #endif
