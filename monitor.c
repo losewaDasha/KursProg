@@ -1,5 +1,5 @@
 #define _CRT_SECURE_NO_WARNINGS
-#include "monitor(2).h"
+#include "monitor.h"
 #include <float.h>
 #include <math.h>
 #include <string.h>
