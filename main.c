@@ -5,7 +5,7 @@
 
 /** Показывает меню, меняет настройки и запускает обработку. */
 int main(int argc, char *argv[]) {
-    Settings s = {-1.0, 42.0, 58.0, 1};
+    Settings s = {-1.0, 40.0, 60.0, 1};
     char path[256] = "";
     setlocale(LC_ALL, "");
     setlocale(LC_NUMERIC, "C"); /* Дробная часть отделяется точкой. */
