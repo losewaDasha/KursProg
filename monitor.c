@@ -1,4 +1,3 @@
-#define _CRT_SECURE_NO_WARNINGS
 #include "monitor.h"
 #include <float.h>
 #include <math.h>
@@ -94,30 +93,3 @@ void run_monitor(const char *path, Settings s) {
 
     puts("Состояние программы: РАБОТА");
     if (in == stdin) puts("Вводите X. Конец: Ctrl+Z и Enter (Windows), Ctrl+D (Linux/macOS).");
-
-    Statistics st = {0};
-    ReadResult result;
-    double x;
-    int number = 0;
-    while ((result = read_next(in, &x)) == READ_OK) {
-        double q = x < s.x_min ? 0.0 : compute_q(x);
-        if (!(fabs(q) <= DBL_MAX && fabs(st.sum + q) <= DBL_MAX)) {
-            result = READ_TOO_LARGE;
-            break;
-        }
-
-        number++;
-        int deviation = print_record(stdout, number, x, q, s);
-        print_record(out, number, x, q, s);
-        if (x < s.x_min) st.errors++;
-        else add_result(&st, q, deviation);
-    }
-
-    if (in == stdin && result == READ_BAD) finish_line();
-    print_summary(stdout, st, result);
-    print_summary(out, st, result);
-    if (in != stdin) fclose(in);
-    int failed = ferror(out);
-    if (fclose(out) != 0 || failed) puts("Не удалось сохранить report.txt.");
-    else puts("Результаты сохранены в report.txt.");
-}
