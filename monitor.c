@@ -1,3 +1,35 @@
+#include "monitor.h"
+#include <float.h>
+#include <math.h>
+#include <string.h>
+
+int finish_line(void) {
+    int c, clean = 1;
+    while ((c = getchar()) != '\n' && c != EOF)
+        if (c != ' ' && c != '\t' && c != '\r') clean = 0;
+    return clean;
+}
+
+double compute_q(double x) {
+    if (x < 0.0) return 6.0 * sqrt(x + 1.0) + 5.0;
+    if (x <= 8.0) return 2.0 * (x - 4.0) + 50.0;
+    return 0.25 * (x - 8.0) * (x - 8.0) + 55.0;
+}
+
+ReadResult read_next(FILE *in, double *x) {
+    char space[2];
+    int read = fscanf(in, "%lf%1[ \t\r\n\v\f]", x, space);
+    if (ferror(in)) return READ_ERROR;
+    if (read == EOF) return READ_END;
+    if ((read == 2 || (read == 1 && feof(in))) && fabs(*x) <= DBL_MAX) return READ_OK;
+    return READ_BAD;
+}
+
+int print_record(FILE *out, int number, double x, double q, Settings s) {
+    if (x < s.x_min) {
+        fprintf(out, "[%d] X=%.2f ОШИБКА: X < %.2f\n", number, x, s.x_min);
+        return 0;
+    }
 
     int deviation = q < s.q_min || q > s.q_max;
     fprintf(out, "[%d] X=%.2f Q=%.2f %s", number, x, q, deviation ? "ОТКЛОНЕНИЕ" : "НОРМА");
