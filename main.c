@@ -1,5 +1,5 @@
 #include "monitor.h"
-#include <float.h>
+#include <math.h>
 #include <locale.h>
 #include <string.h>
 
@@ -19,7 +19,7 @@ int main(int argc, char *argv[]) {
     }
     puts("Состояние программы: ИНИЦИАЛИЗАЦИЯ");
 
-    while (!feof(stdin) && !ferror(stdin)) {
+    for (;;) {
         printf("\n1) Источник: %s\n2) Границы Q: %.1f–%.1f\n"
                "3) Нижний порог X: %.1f\n4) Режим: %s\n"
                "5) Запустить обработку\n0) Выход\nВыбор: ",
@@ -47,7 +47,7 @@ int main(int argc, char *argv[]) {
             double lo, hi;
             printf("Нижняя и верхняя границы Q: ");
             read = scanf("%lf %lf", &lo, &hi);
-            if (finish_line() && read == 2 && -DBL_MAX <= lo && lo < hi && hi <= DBL_MAX) {
+            if (finish_line() && read == 2 && lo < hi && isfinite(lo) && isfinite(hi)) {
                 s.q_min = lo;
                 s.q_max = hi;
             } else puts("Нужны два конечных числа: min < max.");
@@ -57,7 +57,7 @@ int main(int argc, char *argv[]) {
             double x_min;
             printf("Нижний порог X: ");
             read = scanf("%lf", &x_min);
-            if (finish_line() && read == 1 && x_min >= -1.0 && x_min <= DBL_MAX)
+            if (finish_line() && read == 1 && x_min >= -1.0 && isfinite(x_min))
                 s.x_min = x_min;
             else puts("Порог должен быть конечным числом не ниже -1.");
             break;
@@ -65,6 +65,7 @@ int main(int argc, char *argv[]) {
         case 4: s.detailed = !s.detailed; break;
         case 5: run_monitor(path, s); break;
         }
+        if (feof(stdin) || ferror(stdin)) break;
     }
 
     puts("\nСостояние программы: КОНЕЦ");
