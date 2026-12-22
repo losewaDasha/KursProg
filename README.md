@@ -125,7 +125,8 @@
 
 ### 5.2 Расчёт показателя Q
 
-![Расчёт показателя Q](%D0%A0%D0%B8%D1%81%D1%83%D0%BD%D0%BE%D0%BA%202%20%E2%80%94%20compute_q.png)
+<img width="1969" height="1413" alt="image" src="https://github.com/user-attachments/assets/3f2a8cf7-9b6b-4b81-896d-4cc0067a7d26" />
+
 
 ### 5.3 Мониторинг измерений
 
