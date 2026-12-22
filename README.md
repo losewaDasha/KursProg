@@ -120,8 +120,7 @@
 
 ### 5.2 Расчёт показателя Q
 
-<img width="1969" height="1413" alt="image" src="https://github.com/user-attachments/assets/3f2a8cf7-9b6b-4b81-896d-4cc0067a7d26" />
-
+<img width="1969" height="1413" alt="image" src="https://github.com/user-attachments/assets/083b7f2e-77c4-4cee-b79b-f7caabe43203" />
 
 ### 5.3 Мониторинг измерений
 
