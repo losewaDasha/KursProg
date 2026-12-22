@@ -116,8 +116,7 @@
 
 ### 5.1 Чтение входных данных
 
-<img width="1089" height="1271" alt="image" src="https://github.com/user-attachments/assets/aad4c367-1d3b-43fa-ab80-67a989b16b7a" />
-
+<img width="1408" height="1595" alt="image" src="https://github.com/user-attachments/assets/423989f3-87af-4099-bdc6-ea0ff7c8fb2f" />
 
 ### 5.2 Расчёт показателя Q
 
