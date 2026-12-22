@@ -120,7 +120,8 @@
 
 ### 5.1 Чтение входных данных
 
-![Чтение входных данных](%D0%A0%D0%B8%D1%81%D1%83%D0%BD%D0%BE%D0%BA%201%20%E2%80%94%20read_next.png)
+<img width="1089" height="1271" alt="image" src="https://github.com/user-attachments/assets/aad4c367-1d3b-43fa-ab80-67a989b16b7a" />
+
 
 ### 5.2 Расчёт показателя Q
 
