@@ -124,8 +124,7 @@
 
 ### 5.3 Мониторинг измерений
 
-<img width="2123" height="2575" alt="image" src="https://github.com/user-attachments/assets/c0381218-c11e-48d8-8d2b-bd4025caf87f" />
-
+<img width="2123" height="2575" alt="image" src="https://github.com/user-attachments/assets/908e227d-e0b8-48f8-a838-530f4b29fa02" />
 
 ## 6. Сборка и запуск программы
 
