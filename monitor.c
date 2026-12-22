@@ -1,5 +1,4 @@
 #include "monitor.h"
-#include <float.h>
 #include <math.h>
 #include <string.h>
 
@@ -17,11 +16,10 @@ double compute_q(double x) {
 }
 
 ReadResult read_next(FILE *in, double *x) {
-    char space[2];
-    int read = fscanf(in, "%lf%1[ \t\r\n\v\f]", x, space);
+    int read = fscanf(in, "%lf", x);
     if (ferror(in)) return READ_ERROR;
+    if (read == 1 && isfinite(*x)) return READ_OK;
     if (read == EOF) return READ_END;
-    if ((read == 2 || (read == 1 && feof(in))) && fabs(*x) <= DBL_MAX) return READ_OK;
     return READ_BAD;
 }
 
@@ -100,7 +98,7 @@ void run_monitor(const char *path, Settings s) {
     int number = 0;
     while ((result = read_next(in, &x)) == READ_OK) {
         double q = x < s.x_min ? 0.0 : compute_q(x);
-        if (!(fabs(q) <= DBL_MAX && fabs(st.sum + q) <= DBL_MAX)) {
+        if (!isfinite(st.sum + q)) {
             result = READ_TOO_LARGE;
             break;
         }
