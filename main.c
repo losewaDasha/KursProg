@@ -1,3 +1,4 @@
+#define _CRT_SECURE_NO_WARNINGS
 #include "monitor.h"
 #include <math.h>
 #include <locale.h>
