@@ -1,11 +1,6 @@
 #ifndef MONITOR_H
 #define MONITOR_H
 
-/* Разрешаем стандартные функции C в Visual Studio. */
-#if defined(_MSC_VER) && !defined(_CRT_SECURE_NO_WARNINGS)
-#define _CRT_SECURE_NO_WARNINGS
-#endif
-
 #include <stdio.h>
 
 typedef struct {
