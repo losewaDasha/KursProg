@@ -20,6 +20,14 @@ ReadResult read_next(FILE *in, double *x) {
     if (ferror(in)) return READ_ERROR;
     if (read == 1 && isfinite(*x)) return READ_OK;
     if (read == EOF) return READ_END;
+    if (in == stdin) {
+        char command[256];
+        if (fgets(command, sizeof command, stdin) != NULL) {
+            if (read == 0 && strcmp(command, "end\n") == 0)
+                return READ_END;
+            if (strchr(command, '\n') == NULL) finish_line();
+        }
+    }
     return READ_BAD;
 }
 
@@ -90,7 +98,7 @@ void run_monitor(const char *path, Settings s) {
     }
 
     puts("Состояние программы: РАБОТА");
-    if (in == stdin) puts("Вводите X. Конец: Ctrl+Z, затем Enter.");
+    if (in == stdin) puts("Вводите X. Для завершения введите end и нажмите Enter.");
 
     Statistics st = {0};
     ReadResult result;
@@ -110,7 +118,6 @@ void run_monitor(const char *path, Settings s) {
         else add_result(&st, q, deviation);
     }
 
-    if (in == stdin && result == READ_BAD) finish_line();
     print_summary(stdout, st, result);
     print_summary(out, st, result);
     if (in != stdin) fclose(in);
